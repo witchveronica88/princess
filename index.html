@@ -22,6 +22,7 @@ try { const f = localStorage.getItem('book.fs'); if (f === '2' || f === '3') doc
    ② READ      읽은 책 ['첫 모임 날짜', '제목']. 날짜는 'YYYY-MM-DD'. 새로 읽은 책은 맨 아래에 붙입니다.
    ③ BOOKS     책 정보. 제목은 ①·②와 글자까지 똑같이 씁니다. 새 책은 맨 아래에 붙입니다.
    ④ AUTHORS   작가 정보. 이름(키)은 BOOKS의 author와 똑같이 씁니다.
+   ⑤ FIND      읽을 책을 구할 수 있는 곳(알라딘 중고매장·수원시 도서관). ① 바로 아래에 있습니다.
    모르는 칸은 '' 로 비워 둡니다. 지어내지 않습니다.
    ==================================================================== */
 
@@ -32,6 +33,16 @@ const UPCOMING = [
   '난처한 클래식 수업 7: 슈만·브람스',
   '너무 시끄러운 고독',
 ];
+
+/* ⑤ 읽을 책 구하는 곳 — 읽을 책의 ‘교보문고에서 보기’ 아래에 링크를 보여 줍니다.
+   '제목': { isbn: 'ISBN13', used: 알라딘 중고매장에 있으면 true, lib: 수원시 도서관에 있으면 true }
+   ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 링크가 안 보입니다. (2026-12-08 확인) */
+const FIND = {
+  '난생 처음 한번 공부하는 미술 이야기 2': { isbn: '9788964358306', used: true, lib: true },
+  '욕망이라는 이름의 전차': { isbn: '9788937461613', used: true, lib: true },
+  '난처한 클래식 수업 7: 슈만·브람스': { isbn: '9791162732540', used: true, lib: true },
+  '너무 시끄러운 고독': { isbn: '9788954641548', used: true, lib: true },
+};
 
 /* ② 읽은 책 — ['첫 모임 날짜', '제목'] */
 const READ = [
@@ -2664,7 +2675,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .next-au .pn { color: var(--text); }
 #todo-list > .is-next { display: none; }          /* 1번은 카드로 보여 주고 목록에서는 숨김(검색용) */
 #todo-list > .is-next + .book { border-top: 0; }
-.store { margin: 0; font-size: var(--fs-s); line-height: 1.5; }
+.store { display: flex; flex-direction: column; align-items: flex-start; margin: 0; font-size: var(--fs-s); line-height: 1.5; }
 .store a {
   display: inline-flex;
   align-items: center;
@@ -2926,10 +2937,21 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     });
 
     const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+    // 읽을 책은 교보문고 아래에 알라딘 중고매장·수원시 도서관 링크(⑤ FIND에 있는 곳만)
+    const FINDS = typeof FIND === 'undefined' ? {} : FIND, findKey = index(FINDS);
     const store = (b) => {
       const kw = [b.t.replace(/:/g, ' '), b.au].filter(Boolean).join(' ');
-      const url = 'https://search.kyobobook.co.kr/search?keyword=' + encodeURIComponent(kw) + '&gbCode=TOT&target=total';
-      return `<p class="store"><a href="${esc(url)}" target="_blank" rel="noopener">교보문고에서 보기${ARROW}</a></p>`;
+      const links = [['교보문고에서 보기', 'https://search.kyobobook.co.kr/search?keyword=' + encodeURIComponent(kw) + '&gbCode=TOT&target=total']];
+      const f = b.up ? FINDS[findKey.get(key(b.t))] : null;
+      if (f && f.isbn) {
+        if (f.used) links.push(['알라딘 중고매장에서 보기', 'https://www.aladin.co.kr/m/msearch.aspx?SearchTarget=UsedStore&SearchWord=' + f.isbn]);
+        if (f.lib) {
+          links.push(['수원시 도서관에서 보기', 'https://mob.suwonlib.go.kr/search?' + new URLSearchParams({
+            historyChk: 'Y', isSearchType: 'normal', searchTxt: f.isbn, kCid: '', kdcValue: '', searchKind: 'book', manageCode: '',
+          })]);
+        }
+      }
+      return '<p class="store">' + links.map(([t, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${t}${ARROW}</a>`).join('') + '</p>';
     };
     const years = (p) => (p.years ? `<span class="py">${esc(p.years)}</span>` : '');
     function personDl(p) {

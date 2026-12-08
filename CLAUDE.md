@@ -10,12 +10,14 @@ Claude와 뮤즈가 같은 파일을 고친다. 고치기 전에 항상 `main`�
 - 사용자는 "다음 책은 ○○", "○월 ○일 모임" 처럼 말로만 알려 준다. 고치고, `main`에 올리고, 주소에서 바뀐 걸 확인하는 것까지 한다.
 
 ## 고치는 곳
-파일 맨 위 `<script>`의 책 데이터 4칸만 고친다. 아래쪽 디자인·화면 코드는 건드리지 않는다.
+파일 맨 위 `<script>`의 책 데이터 5칸만 고친다. 아래쪽 디자인·화면 코드는 건드리지 않는다.
 
 1. `UPCOMING` 읽을 책 제목. 위에서부터 읽을 순서이고, 맨 위 책이 ‘다음 책’ 카드가 된다.
 2. `READ` 읽은 책 `['첫 모임 날짜', '제목']`. 날짜는 `YYYY-MM-DD`. 새로 읽은 책은 맨 아래에 붙인다.
 3. `BOOKS` 책 정보(author·genre·published·original·award·about). 제목은 1·2와 글자까지 똑같이 쓴다.
 4. `AUTHORS` 작가 정보(name·years·bio·works). 키는 `BOOKS`의 author와 똑같이 쓴다.
+5. `FIND` 읽을 책을 구할 수 있는 곳(`UPCOMING` 바로 아래). `'제목': { isbn, used, lib }` — 읽을 책에서만 ‘교보문고에서 보기’ 아래에
+   ‘알라딘 중고매장에서 보기’(`used: true`), ‘수원시 도서관에서 보기’(`lib: true`) 링크가 보인다. 없는 곳은 `false`.
 
 모르는 칸은 `''` 로 비워 둔다. 책·작가 정보는 지어내지 않는다. 확인이 안 되면 비워 두고 사용자에게 말한다.
 
@@ -75,14 +77,18 @@ Claude와 뮤즈가 같은 파일을 고친다. 고치기 전에 항상 `main`�
    ```
 4. 표지: 마지막 번호 다음 번호로 `assets/covers/b○○○.jpg`(가로 200px)를 넣고, `COVER_IDS`와 `COVER_MAP`('띄어쓰기 없는 제목': '번호') 두 곳에 모두 더한다. 지금 마지막 번호는 **b151**.
 5. 넣은 뒤 통계 탭(권수·연도별·만난 저자)이 맞게 바뀌었는지 확인한다.
+6. 읽을 책이면 `FIND`에도 한 줄 넣는다. ISBN은 표지와 같은 판본(교보문고 첫 결과). 두 곳에 실제로 있는지 ISBN으로 찾아보고 `used`·`lib`를 정한다.
+   - 알라딘 중고매장: `https://www.aladin.co.kr/m/msearch.aspx?SearchTarget=UsedStore&SearchWord={ISBN}` — 결과에 그 책과 매장 이름이 나오면 `true`.
+   - 수원시 도서관: `https://mob.suwonlib.go.kr/search?historyChk=Y&isSearchType=normal&searchTxt={ISBN}&kCid=&kdcValue=&searchKind=book&manageCode=`
+     — 결과가 자바스크립트로 그려지므로 브라우저(Playwright)로 열어 “전체 N개가 검색되었습니다”(N ≥ 1)를 본다. 이 주소의 빈 칸들은 지우면 검색이 안 된다.
 
 책·작가 정보는 지어내지 않는다. 출판사 책 소개와 저자 소개(알라딘 상품 페이지, 교보문고)에서 확인한 내용만 쓴다.
 알라딘 소개 글은 `https://www.aladin.co.kr/shop/product/getContents.aspx?ISBN={ISBN13}&name=Introduce&type=0&date=1`(책),
 `name=AuthorInfo`(저자)로 받을 수 있다.
 
 ## 자주 하는 일
-- **모임이 끝난 책**: `UPCOMING`에서 지우고 `READ` 맨 아래에 `['모임 날짜', '제목']`으로 붙인다. 다음 모임 날짜도 물어서 바꾼다.
-- **읽을 책 추가**: `UPCOMING`에 넣고, `BOOKS`(필요하면 `AUTHORS`)에 정보를 채운다. 표지도 넣는다(아래).
+- **모임이 끝난 책**: `UPCOMING`에서 지우고 `READ` 맨 아래에 `['모임 날짜', '제목']`으로 붙인다. `FIND`의 그 책 줄도 지운다. 다음 모임 날짜도 물어서 바꾼다.
+- **읽을 책 추가**: `UPCOMING`에 넣고, `BOOKS`(필요하면 `AUTHORS`)에 정보를 채운다. 표지와 `FIND`도 넣는다(위 6번, 아래 표지).
 - 사용자의 개인 책장(`witchveronica88/book`)은 여기 `READ`·`UPCOMING`을 한 시간마다 자동으로 가져간다. 여기만 고치면 되고 book은 따로 고치지 않는다.
 
 ## 표지 그림
