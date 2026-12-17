@@ -2773,6 +2773,36 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
   * { transition: none !important; scroll-behavior: auto !important; }
 }
 .data-error { margin: 0 auto 16px; padding: 14px 16px; width: min(100%, 560px); border: 1px solid var(--accent-line); border-radius: 12px; background: var(--accent-soft); }
+/* 태블릿: 폭 700px·높이 600px 이상에서만 바꾼다. 휴대폰 화면은 그대로.
+   글씨 네 단계를 한 칸씩 키우고(1단계 = 휴대폰 3단계), 본문을 넓힌다. */
+@media (min-width: 700px) and (min-height: 600px) {
+  :root { --fs-xl: 26px; --fs-l: 20px; --fs-m: 18px; --fs-s: 16px; }
+  :root[data-fs="2"] { --fs-xl: 27px; --fs-l: 21px; --fs-m: 19px; --fs-s: 17px; }
+  :root[data-fs="3"] { --fs-xl: 28px; --fs-l: 22px; --fs-m: 20px; --fs-s: 18px; }
+  .banner-in, .search-box, .view, .tabbar-inner, .data-error { width: min(100%, 720px); }
+  .book-cover { width: 48px; height: 70px; }
+  .book.has-cover > summary { grid-template-columns: 48px minmax(0, 1fr) 14px; }
+  .book.up.has-cover > summary { grid-template-columns: 18px 48px minmax(0, 1fr) 14px; }
+  .book:not(.up).has-cover > summary { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .next.has-cover { min-height: 126px; padding-left: 100px; }
+  .next-cover { width: 66px; height: 96px; }
+  .spine { height: calc(104px + var(--h) * 36px); }
+}
+/* 태블릿 가로(폭 1000px 이상): 두 칸 나란히. 왼쪽 ‘다음 책’ 카드·책장은 목록을 내려도 그 자리에 있다 */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .banner-in, .search-box, .view, .tabbar-inner, .data-error { width: min(100%, 1160px); }
+  #view-search { width: min(100%, 800px); }
+  #view-todo:not([hidden]), #view-list:not([hidden]), #view-stats:not([hidden]) {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 28px; align-items: start;
+  }
+  #next-slot, .shelf { position: sticky; top: 84px; }
+  #view-todo .next { margin: 0; }
+  #view-stats:not([hidden]) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  #view-stats > .tiles { grid-column: 1 / -1; }
+  #view-stats > :nth-last-child(-n+2) { grid-column: 2; }
+  #view-stats > :nth-last-child(2) { grid-row: 2; }
+  #view-stats > :last-child { grid-row: 3 / span 4; }
+}
 </style>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
