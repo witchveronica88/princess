@@ -41,9 +41,10 @@ const UPCOMING = [
 
 /* ⑤ 읽을 책 구하는 곳 — 읽을 책의 맨 아래에 버튼으로 보여 줍니다.
    '제목': { isbn: 'ISBN13', used: 알라딘 중고매장에 있으면 true, lib: 수원시 도서관에 있으면 true }
-   ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 버튼이 안 보입니다. (2026-12-08 확인) */
+   ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 버튼이 안 보입니다. (2026-12-08 확인)
+   ask: '제목 출판사'를 더하면 ‘도서관’을 눌렀을 때 도서관 사이트로 가지 않고, 지금 빌릴 수 있는 도서관을 그 자리에 보여 줍니다. (양철북만 시험 중) */
 const FIND = {
-  '양철북 1~2': { isbn: '9788937460326', used: true, lib: true },
+  '양철북 1~2': { isbn: '9788937460326', used: true, lib: true, ask: '양철북 민음사' },
   '욕망이라는 이름의 전차': { isbn: '9788937461613', used: true, lib: true },
   '난처한 클래식 수업 7: 슈만·브람스': { isbn: '9791162732540', used: true, lib: true },
   '너무 시끄러운 고독': { isbn: '9788954641548', used: true, lib: true },
@@ -2756,9 +2757,30 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 #todo-list > .is-next + .book { border-top: 0; }
 /* 책 찾기: 작은 아이콘(16px) + 짧은 이름을 한 줄로. 누르는 영역은 위아래로 44px */
 .store { display: flex; flex-wrap: wrap; column-gap: 16px; margin: -12px 0; font-size: var(--fs-s); line-height: 1.4; }
-.store a { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; color: var(--text); text-decoration: none; }
-@media (hover: hover) { .store a:hover { color: var(--accent); } }
+.store a, .store button { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; color: var(--text); text-decoration: none; }
+.store button { padding: 0; border: 0; background: none; }
+@media (hover: hover) { .store a:hover, .store button:hover { color: var(--accent); } }
+.store [aria-expanded="true"] { color: var(--accent); }
 .next .store { margin-top: -4px; }
+/* 지금 빌릴 수 있는 도서관: ‘도서관’을 누르면 책 찾기 바로 아래에 펼쳐진다 */
+.libs {
+  display: grid;
+  gap: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  scroll-margin-block: calc(84px + env(safe-area-inset-top, 0px)) calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px));
+}
+.next .libs { margin-top: 8px; border-color: var(--accent-line); }
+.libs p { margin: 0; }
+.libs .store { margin: -12px 0; }
+.lk { color: var(--accent); font-size: var(--fs-s); font-weight: 700; }
+.lk.off { color: var(--muted); }
+.lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.again { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
+.again .i { width: 16px; height: 16px; }
+@media (hover: hover) { .again:hover { color: var(--accent); } }
+.libs[aria-busy="true"] .lv { opacity: .5; }
+.libs .lv + .lk { margin-top: 12px; }
 .store img { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 4px; background: #FFFFFF; object-fit: contain; }
 .empty { margin: 0; padding: 24px 16px; color: var(--muted); font-size: var(--fs-s); text-align: center; }
 
@@ -2886,6 +2908,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 24px; align-items: start;
   }
   #next-slot, .shelf { position: sticky; top: 76px; }
+  #next-slot { top: min(76px, calc(100vh - var(--next-h, 0px) - var(--tabbar-h) - 16px)); top: min(76px, calc(100dvh - var(--next-h, 0px) - var(--tabbar-h) - 16px)); }
   #view-todo .next { margin: 0; }
   #view-stats:not([hidden]) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   #view-stats > .tiles { grid-column: 1 / -1; }
@@ -3055,6 +3078,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       historyChk: 'Y', isSearchType: 'normal', searchTxt: isbn, kCid: '', kdcValue: '', searchKind: 'book', manageCode: SUWON,
       isInnerSearch: 'F', displayNo: 10, orderbyItem: 'ACCURACY_SORT', orderby: 'DESC', pageNo: 1, history_selectSort: 0,
     });
+    // rel="noopener"를 빼면 도서관 화면의 단추가 모두 눌리지 않는다
+    const tab = (url) => (url.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
     const store = (b) => {
       const kw = [b.t.replace(/:/g, ' '), b.au].filter(Boolean).join(' ');
       const links = [['kyobo', '교보', '교보문고', 'https://search.kyobobook.co.kr/search?keyword=' + encodeURIComponent(kw) + '&gbCode=TOT&target=total']];
@@ -3063,13 +3088,118 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
         if (f.used) links.push(['aladin', '중고', '알라딘 중고매장', 'https://www.aladin.co.kr/m/msearch.aspx?SearchTarget=UsedStore&SearchWord=' + f.isbn]);
         if (f.lib) {
           const url = suwonUrl(f.isbn);
-          links.push(['suwon', '도서관', '수원시 도서관', KAKAO ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url) : url]);
+          links.push(['suwon', '도서관', '수원시 도서관', KAKAO ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url) : url, f.ask]);
         }
       }
-      // rel="noopener"를 빼면 도서관 화면의 단추가 모두 눌리지 않는다
-      const tab = (url) => (url.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
-      return '<p class="store">' + links.map(([id, t, full, url]) => `<a href="${esc(url)}"${tab(url)} title="${full}" aria-label="${full}"><img src="assets/icons/${id}.png" alt="" width="16" height="16" loading="lazy">${t}</a>`).join('') + '</p>';
+      const icon = (id) => `<img src="assets/icons/${id}.png" alt="" width="16" height="16" loading="lazy">`;
+      return '<p class="store">' + links.map(([id, t, full, url, ask]) => (ask
+        ? `<button type="button" data-ask="${esc(ask)}" data-t="${esc(b.t)}" data-url="${esc(url)}" aria-expanded="false" title="${full}" aria-label="${full}">${icon(id)}${t}</button>`
+        : `<a href="${esc(url)}"${tab(url)} title="${full}" aria-label="${full}">${icon(id)}${t}</a>`)).join('') + '</p>';
     };
+
+    /* ‘도서관’(data-ask)을 누르면 그때 수원시 도서관에 물어보고, 지금 빌릴 수 있는 도서관만 바로 아래에 보여 준다.
+       접었다 다시 펴면 방금 찾은 것을 그대로 보여 주고, ‘새로고침’을 누르거나 10분이 지나면 새로 물어본다 */
+    const flat = (s) => str(s).replace(/<[^>]*>/g, '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
+    async function askLibs(words) {
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+      try {
+        const found = [];
+        for (let page = 1, all = 1; found.length < all && page <= 4; page += 1) {   // 한 번에 50권까지 준다
+          const body = new URL(suwonUrl(words)).searchParams;
+          body.set('displayNo', 50);
+          body.set('pageNo', page);
+          const res = await fetch('https://mob.suwonlib.go.kr/getSearchResult/normal', { method: 'POST', body, cache: 'no-store', signal: stop.signal });
+          const r = (await res.json()).SEARCH_RESULT;
+          const list = r.SEARCH_LIST || [];
+          if (!list.length) break;
+          found.push(...list);
+          all = r.SEARCH_COUNT;
+        }
+        return found;
+      } finally { clearTimeout(timer); }
+    }
+    // 지금 빌릴 수 있는 책만 도서관마다 모은다. 제목과 출판사가 맞는 책만 센다. 1·2권이 다 있는 곳이 맨 위
+    function freeLibs(list, words, vols) {
+      const cut = words.lastIndexOf(' '), title = flat(words.slice(0, cut)), maker = flat(words.slice(cut));
+      const libs = new Map();
+      list.forEach((x) => {
+        const t = flat(x.TITLE_INFO);
+        if (x.LOAN_CODE !== 'OK' || !t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
+        const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [0])[0]) : 0;
+        if (vols.includes(v)) libs.set(x.LIB_NAME, (libs.get(x.LIB_NAME) || new Set()).add(v));
+      });
+      const label = (l) => (vols.length > 1 ? l.join('·') + '권' + (l.length < vols.length ? '만' : '') + ' ' : '') + '대출 가능';
+      const groups = new Map([[label(vols), []]]);
+      vols.forEach((v) => { if (vols.length > 1) groups.set(label([v]), []); });
+      [...libs.keys()].sort((p, q) => p.localeCompare(q, 'ko')).forEach((name) => {
+        const k = label([...libs.get(name)].sort((p, q) => p - q));
+        groups.set(k, [...(groups.get(k) || []), name]);
+      });
+      const some = [...groups].filter(([, names]) => names.length);
+      return some.length ? some : [...groups].slice(0, 1);
+    }
+    const libsHead = (k, off) => `<div class="lh"><p class="lk${off ? ' off' : ''}">${k}</p>`
+      + '<button type="button" class="again"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-1.9 5.6"/><path d="M20.5 6v5.5H15"/></svg><span>새로고침</span></button></div>';
+    async function loadLibs(box) {
+      if (box._busy) return;
+      box._busy = true;
+      box.setAttribute('aria-busy', 'true');
+      const btn = box.previousElementSibling.querySelector('[data-ask]');
+      const again = box.querySelector('.again span');
+      if (again) again.textContent = '찾는 중'; else box.innerHTML = '<p class="lk off">찾는 중</p>';
+      const range = btn.dataset.t.match(/(\d+)~(\d+)$/);   // ‘양철북 1~2’는 1권과 2권을 함께 본다
+      const vols = range ? Array.from({ length: range[2] - range[1] + 1 }, (_, i) => Number(range[1]) + i) : [0];
+      let html;
+      try {
+        html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) =>
+          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + `<p class="lv">${names.map((n) => `<span class="w">${esc(n)}</span>`).join(' ') || '없음'}</p>`).join('');
+        box.dataset.at = Date.now();
+      } catch (e) {
+        html = libsHead('불러오지 못함', true) + `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;
+        delete box.dataset.at;
+      }
+      const held = box.contains(document.activeElement);
+      box.innerHTML = html;
+      box._busy = false;
+      box.removeAttribute('aria-busy');
+      if (held) box.querySelector('.again').focus({ preventScroll: true });
+      requestAnimationFrame(() => revealLibs(box));
+    }
+    // 아래 탭에 가려지면 보일 만큼만 화면을 올린다. 그사이 접었거나 다른 곳을 보고 있으면 그대로 둔다
+    function revealLibs(box) {
+      const y = box.previousElementSibling.getBoundingClientRect().top;
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!box.hidden && y > 0 && y < window.innerHeight) box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    }
+    function toggleLibs(row, open) {
+      let box = row.nextElementSibling;
+      if (!box || !box.classList.contains('libs')) {
+        box = document.createElement('div');
+        box.className = 'libs';
+        box.setAttribute('role', 'status');
+        row.after(box);
+      }
+      row.querySelector('[data-ask]').setAttribute('aria-expanded', String(open));
+      box.hidden = !open;
+      if (!open) return;
+      if (!(Date.now() - box.dataset.at < 600000) && !box._busy) { box.innerHTML = ''; loadLibs(box); }
+      revealLibs(box);
+    }
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ask]'), again = e.target.closest('.again');
+      if (btn) toggleLibs(btn.closest('.store'), btn.getAttribute('aria-expanded') !== 'true');
+      if (again) loadLibs(again.closest('.libs'));
+    });
+    // 화면을 오래 덮어 두었다가 다시 보면 지난 정보이므로 접는다(10분)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) document.querySelectorAll('.libs:not([hidden])').forEach((box) => { if (Date.now() - box.dataset.at > 600000) toggleLibs(box.previousElementSibling, false); });
+    });
+    // 태블릿 가로: 카드가 화면보다 길어지면 맨 아래가 보이는 자리에서 멈추게 카드 높이를 알려 준다(--next-h)
+    if (window.ResizeObserver) {
+      const slot = document.getElementById('next-slot');
+      new ResizeObserver(() => slot.style.setProperty('--next-h', slot.offsetHeight + 'px')).observe(slot);
+    }
+
     const years = (p) => (p.years ? `<span class="py">${esc(p.years)}</span>` : '');
     function personDl(p) {
       let rows = `<div><dt>${esc(p.label)}</dt><dd><b class="pn">${esc(p.name)}</b>${years(p)}<span class="pb">${esc(p.bio)}</span></dd></div>`;
