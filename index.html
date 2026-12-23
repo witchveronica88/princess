@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}[hidden]{display:none!important}</style>
 <title>공부하는 주부들</title>
+<!-- 카카오톡에 주소를 보내면 나오는 미리보기. 그림(assets/share.png)을 바꾸면 ?v= 숫자를 하나 올린다 -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://witchveronica88.github.io/princess/">
+<meta property="og:title" content="공부하는 주부들">
+<meta property="og:description" content="읽을 책 · 읽은 책 · 통계">
+<meta property="og:image" content="https://witchveronica88.github.io/princess/assets/share.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
 
 
 
@@ -2673,7 +2681,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .book:not(.up) > summary > .head { display: contents; }
 .book:not(.up) > summary .t { grid-row: 2; grid-column: -3 / -2; }
 .book:not(.up) > summary .a { grid-row: 3; grid-column: -3 / -2; }
-.book:not(.up) > summary::after { grid-row: 3; }
+.book:not(.up) > summary::after { grid-row: 3; justify-self: end; }
 .rd {
   grid-row: 2;
   grid-column: -2 / -1;
@@ -2747,6 +2755,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   object-fit: contain;
   box-shadow: 0 1px 4px var(--shadow);
 }
+.next.has-cover > :is(.next-desc, .next-au, .store) { margin-left: -70px; }   /* 글은 표지 아래부터 카드 폭을 다 쓴다 */
 .next-label { margin: 0; padding-right: 24px; color: var(--accent); font-size: var(--fs-s); font-weight: 700; }
 .next-t { margin: -4px 0 0; padding-right: 32px; font-size: var(--fs-l); font-weight: 700; line-height: 1.35; text-wrap: balance; }
 .next-meta { margin: -4px 0 0; color: var(--muted); font-size: var(--fs-s); }
@@ -2832,9 +2841,10 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
 .barrow .v { flex: 0 0 22px; font-weight: 700; text-align: right; }
 .t-author tbody th { width: 1%; }
 .who {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   min-height: 44px;
+  margin-block: calc((1.5em - 44px) / 2);   /* 누르는 자리는 44px, 글자는 첫 책과 같은 높이 */
   padding: 0;
   border: 0;
   background: none;
@@ -2913,6 +2923,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
   .book:not(.up).has-cover > summary { grid-template-columns: 48px minmax(0, 1fr) auto; }
   .next.has-cover { min-height: 126px; padding-left: 100px; }
   .next.has-cover .libs { margin-left: -100px; }
+  .next.has-cover > :is(.next-desc, .next-au, .store) { margin-left: -84px; }
+  .next.has-cover .next-desc { margin-top: 16px; }
   .next-cover { width: 66px; height: 96px; }
   .spine { height: calc(104px + var(--h) * 36px); }
 }
@@ -3031,6 +3043,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     const ALIAS = { '요한 볼프강 폰 괴테': '괴테', '류시화 엮음': '류시화' };
     const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
+    const glue = (t) => esc(t).replace(/([』」)\]’”])(?=[가-힣])/g, '$1\u2060');   // 『양철북』⏎으로 → ‘으로’만 다음 줄 첫머리로 떨어지지 않게
     const str = (s) => String(s == null ? '' : s).trim();
     const pad = (n) => String(n).padStart(2, '0');
     // ‘미술 이야기 2’처럼 끝의 짧은 낱말이 혼자 줄바꿈되지 않게 붙임.
@@ -3252,7 +3265,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
 
     const years = (p) => (p.years ? `<span class="py">${esc(p.years)}</span>` : '');
     function personDl(p) {
-      let rows = `<div><dt>${esc(p.label)}</dt><dd><b class="pn">${esc(p.name)}</b>${years(p)}<span class="pb">${esc(p.bio)}</span></dd></div>`;
+      let rows = `<div><dt>${esc(p.label)}</dt><dd><b class="pn">${esc(p.name)}</b>${years(p)}<span class="pb">${glue(p.bio)}</span></dd></div>`;
       if (p.works) {  // 제목 하나가 줄 중간에서 갈라지지 않게 제목마다 묶음
         const ws = String(p.works).match(/[『「][^』」]*[』」]/g) || [p.works];
         rows += `<div><dt>대표작</dt><dd>${ws.map((w) => `<span class="w">${esc(w)}</span>`).join('')}</dd></div>`;
@@ -3286,7 +3299,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const facts = [['장르', b.genre], ['출간', b.pub], ['원제', b.orig], ['수상', b.award]].filter((f) => f[1]);
       let body = '';
       if (facts.length) body += '<dl class="facts">' + facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('') + '</dl>';
-      if (b.desc) body += `<p class="desc">${esc(b.desc)}</p>`;
+      if (b.desc) body += `<p class="desc">${glue(b.desc)}</p>`;
       if (b.person) body += personDl(b.person);
       body += store(b);
       const cover = coverImg(b, 'book-cover');
@@ -3304,8 +3317,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       document.getElementById('next-slot').innerHTML =
         `<article class="next${cover ? ' has-cover' : ''}" id="${u.id}" aria-labelledby="next-t">${cover}<p class="next-label">다음 책 · 3월 5일 (금)</p>`
         + `<h2 class="next-t" id="next-t">${esc(nb(u.t))}</h2><p class="next-meta">${esc(meta)}</p>`
-        + (u.desc ? `<p class="next-desc">${esc(u.desc)}</p>` : '')
-        + (p ? `<p class="next-au"><b class="pn">${esc(p.name)}</b>${years(p)}<span class="pb">${esc(p.bio)}</span></p>` : '')
+        + (u.desc ? `<p class="next-desc">${glue(u.desc)}</p>` : '')
+        + (p ? `<p class="next-au"><b class="pn">${esc(p.name)}</b>${years(p)}<span class="pb">${glue(p.bio)}</span></p>` : '')
         + store(u) + '</article>';
       document.getElementById('todo-list').innerHTML =
         up.map((x, i) => (i === 0 ? row(x, x.id + '-row', ' is-next') : row(x, '', '', i === 1 ? NEXT2 : ''))).join('');
@@ -3342,7 +3355,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       .sort((p, q) => q[1].length - p[1].length || cmp(p[1][0].key, q[1][0].key));
     document.getElementById('author-rows').innerHTML = multi.map(([au, l]) =>
       `<tr><th scope="row"><button type="button" class="who" data-q="${esc(au)}">${esc(au)}</button></th><td class="num">${l.length}</td>`
-      + `<td class="titles">${l.map((x) => `<span class="bt">${esc(x.t)} <span class="yr">${x.year}</span></span>`).join('')}</td></tr>`).join('');
+      + `<td class="titles">${l.map((x) => `<span class="bt">${esc(x.t)}\u00a0<span class="yr">${x.year}</span></span>`).join('')}</td></tr>`).join('');
     const first = read[0], last = read[read.length - 1];
     const tiles = [[read.length, '권', '함께 읽은 책'], [yearsList.length, '년', first ? `${first.year}–${last.year}` : ''],
       [byAuthor.size, '명', '만난 저자']];
@@ -3407,6 +3420,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     const c = el.cloneNode(true);
     c.open = false;
     if (c.id) { c.dataset.ref = c.id; c.removeAttribute('id'); }
+    const rd = c.querySelector('.rd');
+    if (rd) rd.textContent = el.closest('.year-panel').dataset.year + '.' + rd.textContent;   // 여러 해가 섞여 나오므로 연도를 붙인다
     return c;
   }
   function leaveSearch(restore) {
