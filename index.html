@@ -42,7 +42,7 @@ const UPCOMING = [
 /* ⑤ 읽을 책 구하는 곳 — 읽을 책의 맨 아래에 버튼으로 보여 줍니다.
    '제목': { isbn: 'ISBN13', used: 알라딘 중고매장에 있으면 true, lib: 수원시 도서관에 있으면 true }
    ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 버튼이 안 보입니다. (2026-12-08 확인)
-   ask: '제목 출판사'를 더하면 ‘도서관’을 눌렀을 때 도서관 사이트로 가지 않고, 지금 빌릴 수 있는 도서관을 그 자리에 보여 줍니다. (양철북만 시험 중) */
+   ask: '제목 출판사'를 더하면 ‘도서관’을 눌렀을 때 도서관 사이트로 가지 않고, 지금 빌릴 수 있는 도서관을 그 자리에 보여 줍니다. (읽을 책 맨 앞 2권만) */
 const FIND = {
   '양철북 1~2': { isbn: '9788937460326', used: true, lib: true, ask: '양철북 민음사' },
   '욕망이라는 이름의 전차': { isbn: '9788937461613', used: true, lib: true },
@@ -50,7 +50,7 @@ const FIND = {
   '너무 시끄러운 고독': { isbn: '9788954641548', used: true, lib: true },
   '기억의 제본사': { isbn: '9788986836684', used: true, lib: true },
   '어두울 때에야 보이는 것들이 있습니다': { isbn: '9791130657462', used: false, lib: true },
-  '자연의 것들은 그저 자란다': { isbn: '9791130683638', used: false, lib: true },
+  '자연의 것들은 그저 자란다': { isbn: '9791130683638', used: false, lib: true, ask: '자연의 것들은 그저 자란다 다산책방' },
   '남편의 아름다움': { isbn: '9791172131791', used: true, lib: true },
   '개선문 1~2': { isbn: '9788937463310', used: true, lib: true },
 };
@@ -2773,6 +2773,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .next .libs { margin-top: 8px; border-color: var(--accent-line); }
 .libs p { margin: 0; }
 .libs .store { margin: -12px 0; }
+.libs .store a { text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 4px; }
 .lk { color: var(--accent); font-size: var(--fs-s); font-weight: 700; }
 .lk.off { color: var(--muted); }
 .lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -3167,13 +3168,14 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       if (again) again.textContent = '찾는 중'; else box.innerHTML = '<p class="lk off">찾는 중</p>';
       const range = btn.dataset.t.match(/(\d+)~(\d+)$/);   // ‘양철북 1~2’는 1권과 2권을 함께 본다
       const vols = range ? Array.from({ length: range[2] - range[1] + 1 }, (_, i) => Number(range[1]) + i) : [0];
+      const site = `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;   // 빌릴 곳이 없을 때(예약하러)와 연결이 안 될 때
       let html;
       try {
         html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) =>
-          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + (names.length ? `<div class="lv">${names.map(libHtml).join('')}</div>` : '<p>없음</p>')).join('');
+          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + (names.length ? `<div class="lv">${names.map(libHtml).join('')}</div>` : '<p>없음</p>' + site)).join('');
         box.dataset.at = Date.now();
       } catch (e) {
-        html = libsHead('불러오지 못함', true) + `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;
+        html = libsHead('불러오지 못함', true) + site;
         delete box.dataset.at;
       }
       const held = box.contains(document.activeElement), was = box.querySelector('.ln[aria-expanded="true"]');
