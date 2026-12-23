@@ -2768,8 +2768,8 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   gap: 4px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
-  scroll-margin-block: calc(84px + env(safe-area-inset-top, 0px)) calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px));
 }
+.libs, .li { scroll-margin-block: calc(84px + env(safe-area-inset-top, 0px)) calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
 .next .libs { margin-top: 8px; border-color: var(--accent-line); }
 .libs p { margin: 0; }
 .libs .store { margin: -12px 0; }
@@ -2779,6 +2779,15 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .again { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
 .again .i { width: 16px; height: 16px; }
 @media (hover: hover) { .again:hover { color: var(--accent); } }
+.lv { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.ln { min-height: 40px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 4px; }
+.ln[aria-expanded="true"] { color: var(--accent); font-weight: 700; text-decoration: none; }
+@media (hover: hover) { .ln:hover { color: var(--accent); } }
+.li { flex: 0 0 100%; margin-bottom: 8px; padding-left: 12px; border-left: 2px solid var(--accent); }
+.li a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; color: var(--text); font-size: var(--fs-s); line-height: 1.5; text-decoration: none; }
+.li a > :first-child:not(b) { grid-column: 1 / 3; }
+.li .i { width: 16px; height: 16px; color: var(--muted); }
+@media (hover: hover) { .li a:hover { color: var(--accent); } }
 .libs[aria-busy="true"] .lv { opacity: .5; }
 .libs .lv + .lk { margin-top: 12px; }
 .store img { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 4px; background: #FFFFFF; object-fit: contain; }
@@ -3072,6 +3081,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     const FINDS = typeof FIND === 'undefined' ? {} : FIND, findKey = index(FINDS);
     // 카카오톡 안에서는 도서관 사이트가 ‘플랫폼에 접속 중입니다’ 화면으로 막는다. 그때만 휴대폰 인터넷 앱으로 바로 연다
     const KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
+    const outside = (url) => (KAKAO ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url) : url);
     // 도서관 사이트가 검색 뒤 주소창에 남기는 온전한 주소. SUWON은 도서관 23곳의 번호이고, 비우면 권수와 쪽 번호가 틀리게 나온다
     const SUWON = '141025,141549,141572,141552,141093,141542,141550,141092,141537,141551,141301,141595,141596,141612,141085,141086,141087,141064,141138,341147,141107,141108,741159';
     const suwonUrl = (isbn) => 'https://mob.suwonlib.go.kr/search?' + new URLSearchParams({
@@ -3086,10 +3096,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const f = b.up ? FINDS[findKey.get(key(b.t))] : null;
       if (f && f.isbn) {
         if (f.used) links.push(['aladin', '중고', '알라딘 중고매장', 'https://www.aladin.co.kr/m/msearch.aspx?SearchTarget=UsedStore&SearchWord=' + f.isbn]);
-        if (f.lib) {
-          const url = suwonUrl(f.isbn);
-          links.push(['suwon', '도서관', '수원시 도서관', KAKAO ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url) : url, f.ask]);
-        }
+        if (f.lib) links.push(['suwon', '도서관', '수원시 도서관', outside(suwonUrl(f.isbn)), f.ask]);
       }
       const icon = (id) => `<img src="assets/icons/${id}.png" alt="" width="16" height="16" loading="lazy">`;
       return '<p class="store">' + links.map(([id, t, full, url, ask]) => (ask
@@ -3121,23 +3128,34 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     // 지금 빌릴 수 있는 책만 도서관마다 모은다. 제목과 출판사가 맞는 책만 센다. 1·2권이 다 있는 곳이 맨 위
     function freeLibs(list, words, vols) {
       const cut = words.lastIndexOf(' '), title = flat(words.slice(0, cut)), maker = flat(words.slice(cut));
-      const libs = new Map();
+      const libs = new Map();   // 도서관 → 권 → 책(같은 책이 여러 권이면 청구기호가 가장 짧은 것 하나)
       list.forEach((x) => {
         const t = flat(x.TITLE_INFO);
         if (x.LOAN_CODE !== 'OK' || !t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
         const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [0])[0]) : 0;
-        if (vols.includes(v)) libs.set(x.LIB_NAME, (libs.get(x.LIB_NAME) || new Set()).add(v));
+        if (!vols.includes(v)) return;
+        const lib = libs.get(x.LIB_NAME) || new Map(), had = lib.get(v);
+        if (!had || str(x.CALL_NO).length < str(had.CALL_NO).length) lib.set(v, x);
+        libs.set(x.LIB_NAME, lib);
       });
       const label = (l) => (vols.length > 1 ? l.join('·') + '권' + (l.length < vols.length ? '만' : '') + ' ' : '') + '대출 가능';
       const groups = new Map([[label(vols), []]]);
       vols.forEach((v) => { if (vols.length > 1) groups.set(label([v]), []); });
       [...libs.keys()].sort((p, q) => p.localeCompare(q, 'ko')).forEach((name) => {
-        const k = label([...libs.get(name)].sort((p, q) => p - q));
-        groups.set(k, [...(groups.get(k) || []), name]);
+        const books = [...libs.get(name)].sort(([p], [q]) => p - q), k = label(books.map(([v]) => v));
+        groups.set(k, [...(groups.get(k) || []), [name, books]]);
       });
       const some = [...groups].filter(([, names]) => names.length);
       return some.length ? some : [...groups].slice(0, 1);
     }
+    // 도서관 이름 단추와, 누르면 나오는 그 도서관의 자료실·청구기호. 한 줄을 누르면 도서관 사이트의 그 책 화면이 열린다
+    const libHtml = ([name, books]) => `<button type="button" class="ln" data-lib="${esc(name)}" aria-expanded="false">${esc(name)}</button>`
+      + `<div class="li" data-lib="${esc(name)}" hidden>` + books.map(([v, x]) => {
+        const url = outside(`https://mob.suwonlib.go.kr/detail/${encodeURIComponent(x.ISBN || 'undefined')}/${encodeURIComponent(x.BOOK_KEY)}`);
+        const room = str(x.SHELF_LOC_GROUP).replace(/^\[[^\]]*\]\s*/, '');   // ‘[광교홍재]제1자료실’에서 앞의 도서관 이름은 뺀다
+        return `<a href="${esc(url)}"${tab(url)}>${v ? `<b>${v}권</b>` : ''}<span><span class="w">${esc(room)}</span><span class="w">${esc(x.CALL_NO)}</span></span>`
+          + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></a>';
+      }).join('') + '</div>';
     const libsHead = (k, off) => `<div class="lh"><p class="lk${off ? ' off' : ''}">${k}</p>`
       + '<button type="button" class="again"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-1.9 5.6"/><path d="M20.5 6v5.5H15"/></svg><span>새로고침</span></button></div>';
     async function loadLibs(box) {
@@ -3152,31 +3170,44 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       let html;
       try {
         html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) =>
-          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + `<p class="lv">${names.map((n) => `<span class="w">${esc(n)}</span>`).join(' ') || '없음'}</p>`).join('');
+          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + (names.length ? `<div class="lv">${names.map(libHtml).join('')}</div>` : '<p>없음</p>')).join('');
         box.dataset.at = Date.now();
       } catch (e) {
         html = libsHead('불러오지 못함', true) + `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;
         delete box.dataset.at;
       }
-      const held = box.contains(document.activeElement);
+      const held = box.contains(document.activeElement), was = box.querySelector('.ln[aria-expanded="true"]');
       box.innerHTML = html;
+      const same = was && [...box.querySelectorAll('.ln')].find((b) => b.dataset.lib === was.dataset.lib);
+      if (same) openLib(same);
       box._busy = false;
       box.removeAttribute('aria-busy');
       if (held) box.querySelector('.again').focus({ preventScroll: true });
       requestAnimationFrame(() => revealLibs(box));
     }
     // 아래 탭에 가려지면 보일 만큼만 화면을 올린다. 그사이 접었거나 다른 곳을 보고 있으면 그대로 둔다
+    const reveal = (el) => el.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     function revealLibs(box) {
       const y = box.previousElementSibling.getBoundingClientRect().top;
-      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!box.hidden && y > 0 && y < window.innerHeight) box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+      if (!box.hidden && y > 0 && y < window.innerHeight) reveal(box);
+    }
+    // 도서관 이름을 누르면 그 이름이 있는 줄 바로 아래에 편다. 한 번에 한 곳만 펴고, 다시 누르면 접는다
+    function openLib(btn) {
+      const open = btn.getAttribute('aria-expanded') !== 'true', all = [...btn.parentElement.querySelectorAll('.ln')];
+      btn.closest('.libs').querySelectorAll('.ln').forEach((b) => b.setAttribute('aria-expanded', String(open && b === btn)));
+      btn.closest('.libs').querySelectorAll('.li').forEach((d) => { d.hidden = true; });
+      if (!open) return null;
+      const info = [...btn.parentElement.querySelectorAll('.li')].find((d) => d.dataset.lib === btn.dataset.lib);
+      all.filter((b) => b.offsetTop === btn.offsetTop).pop().after(info);
+      info.hidden = false;
+      return info;
     }
     function toggleLibs(row, open) {
       let box = row.nextElementSibling;
       if (!box || !box.classList.contains('libs')) {
         box = document.createElement('div');
         box.className = 'libs';
-        box.setAttribute('role', 'status');
+        box.setAttribute('aria-live', 'polite');
         row.after(box);
       }
       row.querySelector('[data-ask]').setAttribute('aria-expanded', String(open));
@@ -3186,9 +3217,14 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       revealLibs(box);
     }
     document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-ask]'), again = e.target.closest('.again');
+      const btn = e.target.closest('[data-ask]'), again = e.target.closest('.again'), lib = e.target.closest('.ln');
       if (btn) toggleLibs(btn.closest('.store'), btn.getAttribute('aria-expanded') !== 'true');
       if (again) loadLibs(again.closest('.libs'));
+      if (lib) {
+        const y = lib.getBoundingClientRect().top, info = openLib(lib);
+        window.scrollBy(0, lib.getBoundingClientRect().top - y);   // 위에서 다른 곳이 접혀도 누른 이름은 제자리에
+        if (info) requestAnimationFrame(() => reveal(info));
+      }
     });
     // 화면을 오래 덮어 두었다가 다시 보면 지난 정보이므로 접는다(10분)
     document.addEventListener('visibilitychange', () => {
