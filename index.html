@@ -2770,27 +2770,31 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   border-top: 1px solid var(--line);
 }
 .libs, .li { scroll-margin-block: calc(84px + env(safe-area-inset-top, 0px)) calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
-.next .libs { margin-top: 8px; border-color: var(--accent-line); }
+.next .libs { margin: 8px -16px -16px; padding: 16px; border-color: var(--accent-line); border-radius: 0 0 11px 11px; background: var(--card); }   /* 카드 아래쪽 흰 칸(표지 아래까지 넓게) */
+.next.has-cover .libs { margin-left: -86px; }
 .libs p { margin: 0; }
 .libs .store { margin: -12px 0; }
 .libs .store a { text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 4px; }
 .lk { color: var(--accent); font-size: var(--fs-s); font-weight: 700; }
 .lk.off { color: var(--muted); }
+.lk span { color: var(--muted); font-weight: 400; }
 .lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .again { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
 .again .i { flex: 0 0 auto; width: 16px; height: 16px; }
 @media (hover: hover) { .again:hover { color: var(--accent); } }
-.lv { display: flex; flex-wrap: wrap; column-gap: 16px; }
-.ln { min-height: 40px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 4px; }
-.ln[aria-expanded="true"] { color: var(--accent); font-weight: 700; text-decoration: none; }
-@media (hover: hover) { .ln:hover { color: var(--accent); } }
-.li { flex: 0 0 100%; margin-bottom: 8px; padding-left: 12px; border-left: 2px solid var(--accent); }
-.li a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; color: var(--text); font-size: var(--fs-s); line-height: 1.5; text-decoration: none; }
+.lv { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); grid-auto-flow: dense; margin: 12px 0 -8px; overflow: hidden; font-size: var(--fs-s); }   /* 여섯 글자 이름이 들어가는 칸. dense: 편 칸(.li) 옆의 빈자리를 다음 이름들이 채워서, 편 칸이 늘 누른 이름의 줄 바로 아래에 온다 */
+.ln { position: relative; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-size: inherit; text-align: left; }
+.ln::before { content: ""; position: absolute; top: 0; left: 0; width: 100vw; border-top: 1px solid var(--line); }   /* 이름이 한두 개뿐인 줄도 가로줄은 끝까지 */
+.ln[aria-expanded="true"] { font-weight: 700; }
+.ln[aria-expanded="true"]::after { content: ""; position: absolute; bottom: 0; left: 12px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--accent-soft); }   /* 편 칸과 이어 주는 세모 */
+.ln:focus-visible { outline-offset: -2px; }
+.li { grid-column: 1 / -1; margin-bottom: 12px; padding: 0 12px; border-radius: 8px; background: var(--accent-soft); }
+.li a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; color: var(--text); line-height: 1.5; text-decoration: none; }
 .li a > :first-child:not(b) { grid-column: 1 / 3; }
 .li .i { width: 16px; height: 16px; color: var(--muted); }
 @media (hover: hover) { .li a:hover { color: var(--accent); } }
 .libs[aria-busy="true"] .lv { opacity: .5; }
-.libs .lv + .lk { margin-top: 12px; }
+.libs .lv + .lk { margin-top: 24px; }
 .store img { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 4px; background: #FFFFFF; object-fit: contain; }
 .empty { margin: 0; padding: 24px 16px; color: var(--muted); font-size: var(--fs-s); text-align: center; }
 
@@ -2907,6 +2911,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
   .book.up.has-cover > summary { grid-template-columns: 18px 48px minmax(0, 1fr) 14px; }
   .book:not(.up).has-cover > summary { grid-template-columns: 48px minmax(0, 1fr) auto; }
   .next.has-cover { min-height: 126px; padding-left: 100px; }
+  .next.has-cover .libs { margin-left: -100px; }
   .next-cover { width: 66px; height: 96px; }
   .spine { height: calc(104px + var(--h) * 36px); }
 }
@@ -3157,7 +3162,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     }
     // 도서관 이름 단추와, 누르면 나오는 그 도서관의 자료실·청구기호. 한 줄을 누르면 도서관 사이트의 그 책 화면이 열린다
     const libHtml = ([name, books]) => `<button type="button" class="ln" data-lib="${esc(name)}" aria-expanded="false">${esc(name)}</button>`
-      + `<div class="li" data-lib="${esc(name)}" hidden>` + books.map(([v, x]) => {
+      + '<div class="li" hidden>' + books.map(([v, x]) => {
         const url = outside(`https://mob.suwonlib.go.kr/detail/${encodeURIComponent(x.ISBN || 'undefined')}/${encodeURIComponent(x.BOOK_KEY)}`);
         const room = str(x.SHELF_LOC_GROUP).replace(/^\[[^\]]*\]\s*/, '');   // ‘[광교홍재]제1자료실’에서 앞의 도서관 이름은 뺀다
         return `<a href="${esc(url)}"${tab(url)}>${v ? `<b>${v}권</b>` : ''}<span><span class="w">${esc(room)}</span><span class="w">${esc(x.CALL_NO)}</span></span>`
@@ -3177,8 +3182,12 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const site = `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;   // 빌릴 곳이 없을 때(예약하러)와 연결이 안 될 때
       let html;
       try {
-        html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) => (!names ? libsHead(k, true) + site :
-          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + (names.length ? `<div class="lv">${names.map(libHtml).join('')}</div>` : '<p>없음</p>' + site))).join('');
+        html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) => {
+          if (!names) return libsHead(k, true) + site;   // 모두 대출 중
+          if (!names.length) return libsHead(k) + '<p>없음</p>' + site;
+          const head = `${k} <span>${names.length}곳</span>`;
+          return (i ? `<p class="lk">${head}</p>` : libsHead(head)) + `<div class="lv">${names.map(libHtml).join('')}</div>`;
+        }).join('');
         box.dataset.at = Date.now();
       } catch (e) {
         html = libsHead('불러오지 못함', true) + site;
@@ -3199,15 +3208,11 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const y = box.previousElementSibling.getBoundingClientRect().top;
       if (!box.hidden && y > 0 && y < window.innerHeight) reveal(box);
     }
-    // 도서관 이름을 누르면 그 이름이 있는 줄 바로 아래에 편다. 한 번에 한 곳만 펴고, 다시 누르면 접는다
+    // 도서관 이름을 누르면 그 이름이 있는 줄 바로 아래에 편다(자리는 .lv가 잡는다). 한 번에 한 곳만 펴고, 다시 누르면 접는다
     function openLib(btn) {
-      const open = btn.getAttribute('aria-expanded') !== 'true', all = [...btn.parentElement.querySelectorAll('.ln')];
-      btn.closest('.libs').querySelectorAll('.ln').forEach((b) => b.setAttribute('aria-expanded', String(open && b === btn)));
-      btn.closest('.libs').querySelectorAll('.li').forEach((d) => { d.hidden = true; });
-      if (!open) return null;
-      const info = [...btn.parentElement.querySelectorAll('.li')].find((d) => d.dataset.lib === btn.dataset.lib);
-      all.filter((b) => b.offsetTop === btn.offsetTop).pop().after(info);
-      info.hidden = false;
+      const info = btn.getAttribute('aria-expanded') === 'true' ? null : btn.nextElementSibling, box = btn.closest('.libs');
+      box.querySelectorAll('.ln').forEach((b) => b.setAttribute('aria-expanded', String(!!info && b === btn)));
+      box.querySelectorAll('.li').forEach((d) => { d.hidden = d !== info; });
       return info;
     }
     function toggleLibs(row, open) {
