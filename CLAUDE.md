@@ -26,6 +26,14 @@ Claude와 뮤즈가 같은 파일을 고친다. 고치기 전에 항상 `main`�
 - 그다음 모임: `const NEXT2 = '3월 19일 (금)'` 를 검색해서 바꾼다. 읽을 책 목록 2번 책 제목 위에 작게(`--fs-s`, 강조색) 보인다. 정해지지 않았으면 `''`.
 - 모임이 끝나면 `NEXT2`의 날짜를 ‘다음 책’ 카드로 옮기고, `NEXT2`는 `''`로 비운다(그다음 날짜를 이미 들었으면 그 날짜를 넣는다).
 
+## 도서관 링크 (2026-12-23 사용자: 가끔 다른 화면으로 넘어감)
+화면 코드의 `store`에 있다.
+- 주소는 도서관 사이트가 검색 뒤 주소창에 남기는 온전한 주소다(`suwonUrl`). 칸을 줄이지 않는다. 도서관 번호(`SUWON`)를 비우면 권수와 쪽 번호가 틀리게 나오고, 짧은 주소(`?searchWord=`)는 결과를 본 뒤 뒤로 가면 빈 화면이 낀다.
+- 새 도서관이 생기면 `SUWON`을 `https://mob.suwonlib.go.kr/getLibInfoList`의 `manage_code`로 다시 채운다(2026-12-23에 23곳).
+- 카카오톡 안에서는 도서관 사이트가 ‘플랫폼에 접속 중입니다’ 화면으로 막는다. 그래서 카카오톡에서만 `kakaotalk://web/openExternal?url=`로 휴대폰 인터넷 앱에서 바로 연다(`KAKAO`).
+- `rel="noopener"`를 빼면 도서관 화면의 단추가 모두 눌리지 않는다.
+- 도서관에 자동 로그인을 켜 둔 사람은 로그인이 풀린 뒤 처음 열면 도서관 첫 화면으로 넘어간다. 도서관 사이트가 그렇게 만들어져 있어 링크로는 막을 수 없다. 한 번 더 누르면 결과가 나온다(도서관 코드와 흉내 시험으로 확인).
+
 ## 디자인 규칙: 글자 크기
 글자 크기는 모든 사이트 공통 뼈대(`witchveronica88/bookmark`의 DESIGN.md)를 따른다. `:root`에 토큰으로 두고, `font-size`에는 이 토큰만 쓴다(px 숫자를 직접 쓰지 않는다). 굵기는 400·700 두 가지만. 여백 값은 4·8·12·16·24·32에서 고른다. 둥글기는 작은 단추 8px, 카드 12px.
 - `--fs-xl` 20px: 화면 제목(굵게), 큰 숫자 (맨 위 ‘공부하는 주부들’, 통계 숫자)
@@ -100,8 +108,8 @@ Claude와 뮤즈가 같은 파일을 고친다. 고치기 전에 항상 `main`�
 5. 넣은 뒤 통계 탭(권수·연도별·만난 저자)이 맞게 바뀌었는지 확인한다.
 6. 읽을 책이면 `FIND`에도 한 줄 넣는다. ISBN은 표지와 같은 판본(교보문고 첫 결과). 두 곳에 실제로 있는지 ISBN으로 찾아보고 `used`·`lib`를 정한다.
    - 알라딘 중고매장: `https://www.aladin.co.kr/m/msearch.aspx?SearchTarget=UsedStore&SearchWord={ISBN}` — 결과에 그 책과 매장 이름이 나오면 `true`.
-   - 수원시 도서관: `https://mob.suwonlib.go.kr/search?historyChk=Y&isSearchType=normal&searchTxt={ISBN}&kCid=&kdcValue=&searchKind=book&manageCode=`
-     — 결과가 자바스크립트로 그려지므로 브라우저(Playwright)로 열어 “전체 N개가 검색되었습니다”(N ≥ 1)를 본다. 이 주소의 빈 칸들은 지우면 검색이 안 된다.
+   - 수원시 도서관: `https://mob.suwonlib.go.kr/search?searchWord={ISBN}`
+     — 결과가 자바스크립트로 그려지므로 브라우저(Playwright)로 열어 “전체 N개가 검색되었습니다”(N ≥ 1)를 본다. 숫자가 비어 있으면 못 찾은 것이다.
 
 책·작가 정보는 지어내지 않는다. 출판사 책 소개와 저자 소개(알라딘 상품 페이지, 교보문고)에서 확인한 내용만 쓴다.
 알라딘 소개 글은 `https://www.aladin.co.kr/shop/product/getContents.aspx?ISBN={ISBN13}&name=Introduce&type=0&date=1`(책),
