@@ -2777,8 +2777,8 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .lk { color: var(--accent); font-size: var(--fs-s); font-weight: 700; }
 .lk.off { color: var(--muted); }
 .lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.again { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
-.again .i { width: 16px; height: 16px; }
+.again { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
+.again .i { flex: 0 0 auto; width: 16px; height: 16px; }
 @media (hover: hover) { .again:hover { color: var(--accent); } }
 .lv { display: flex; flex-wrap: wrap; column-gap: 16px; }
 .ln { min-height: 40px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; text-decoration: underline dotted var(--muted) 1px; text-underline-offset: 4px; }
@@ -3129,12 +3129,17 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     // 지금 빌릴 수 있는 책만 도서관마다 모은다. 제목과 출판사가 맞는 책만 센다. 1·2권이 다 있는 곳이 맨 위
     function freeLibs(list, words, vols) {
       const cut = words.lastIndexOf(' '), title = flat(words.slice(0, cut)), maker = flat(words.slice(cut));
+      const out = [];   // 대출 중이거나 예약한 사람을 기다리는 책이 있는 도서관(책 한 권에 하나씩)
       const libs = new Map();   // 도서관 → 권 → 책(같은 책이 여러 권이면 청구기호가 가장 짧은 것 하나)
       list.forEach((x) => {
         const t = flat(x.TITLE_INFO);
-        if (x.LOAN_CODE !== 'OK' || !t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
+        if (!t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
         const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [0])[0]) : 0;
         if (!vols.includes(v)) return;
+        if (x.LOAN_CODE !== 'OK') {
+          if (x.LOAN_CODE !== 'NOT_ALLOWED' && x.LOAN_CODE !== 'BROKEN') out.push(x.LIB_NAME);   // 빌려주지 않는 책은 세지 않는다
+          return;
+        }
         const lib = libs.get(x.LIB_NAME) || new Map(), had = lib.get(v);
         if (!had || str(x.CALL_NO).length < str(had.CALL_NO).length) lib.set(v, x);
         libs.set(x.LIB_NAME, lib);
@@ -3147,6 +3152,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
         groups.set(k, [...(groups.get(k) || []), [name, books]]);
       });
       const some = [...groups].filter(([, names]) => names.length);
+      if (!some.length && out.length) return [[`${new Set(out).size}개 도서관 ${out.length}권 전부\u00a0대출\u00a0중`, null]];
       return some.length ? some : [...groups].slice(0, 1);
     }
     // 도서관 이름 단추와, 누르면 나오는 그 도서관의 자료실·청구기호. 한 줄을 누르면 도서관 사이트의 그 책 화면이 열린다
@@ -3171,8 +3177,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const site = `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;   // 빌릴 곳이 없을 때(예약하러)와 연결이 안 될 때
       let html;
       try {
-        html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) =>
-          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + (names.length ? `<div class="lv">${names.map(libHtml).join('')}</div>` : '<p>없음</p>' + site)).join('');
+        html = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols).map(([k, names], i) => (!names ? libsHead(k, true) + site :
+          (i ? `<p class="lk">${k}</p>` : libsHead(k)) + (names.length ? `<div class="lv">${names.map(libHtml).join('')}</div>` : '<p>없음</p>' + site))).join('');
         box.dataset.at = Date.now();
       } catch (e) {
         html = libsHead('불러오지 못함', true) + site;
