@@ -2782,11 +2782,12 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .again { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 44px; min-height: 44px; margin: -12px 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
 .again .i { flex: 0 0 auto; width: 16px; height: 16px; }
 @media (hover: hover) { .again:hover { color: var(--accent); } }
-.lv { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); grid-auto-flow: dense; margin: 12px 0 -8px; overflow: hidden; font-size: var(--fs-s); }   /* 여섯 글자 이름이 들어가는 칸. dense: 편 칸(.li) 옆의 빈자리를 다음 이름들이 채워서, 편 칸이 늘 누른 이름의 줄 바로 아래에 온다 */
+.lv { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); grid-auto-flow: dense; margin: 10px 0 -8px; padding-top: 2px; overflow: hidden; font-size: var(--fs-s); }   /* 여섯 글자 이름이 들어가는 칸. dense: 편 칸(.li) 옆의 빈자리를 다음 이름들이 채워서, 편 칸이 늘 누른 이름의 줄 바로 아래에 온다 */
 .ln { position: relative; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-size: inherit; text-align: left; }
-.ln::before { content: ""; position: absolute; top: 0; left: 0; width: 100vw; border-top: 1px solid var(--line); }   /* 이름이 한두 개뿐인 줄도 가로줄은 끝까지 */
-.ln[aria-expanded="true"] { font-weight: 700; }
-.ln[aria-expanded="true"]::after { content: ""; position: absolute; bottom: 0; left: 12px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--accent-soft); }   /* 편 칸과 이어 주는 세모 */
+.ln::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; border-top: 1px solid var(--line); }
+.ln:last-of-type::before { width: 100vw; }   /* 마지막 줄에 이름이 한두 개뿐이어도 가로줄은 끝까지. 다른 이름까지 길게 그으면 겹친 줄이 두 겹으로 보인다 */
+.ln[aria-expanded="true"] span { font-weight: 700; }   /* 단추가 아니라 글자만 바꾼다: 단추를 바꾸면 태블릿 가로에서 그 칸의 가로줄만 한 점 어긋난다 */
+.ln[aria-expanded="true"] span::after { content: ""; position: absolute; bottom: 0; left: 12px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--accent-soft); }   /* 편 칸과 이어 주는 세모 */
 .ln:focus-visible { outline-offset: -2px; }
 .li { grid-column: 1 / -1; margin-bottom: 12px; padding: 0 12px; border-radius: 8px; background: var(--accent-soft); }
 .li a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; color: var(--text); line-height: 1.5; text-decoration: none; }
@@ -3161,7 +3162,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       return some.length ? some : [...groups].slice(0, 1);
     }
     // 도서관 이름 단추와, 누르면 나오는 그 도서관의 자료실·청구기호. 한 줄을 누르면 도서관 사이트의 그 책 화면이 열린다
-    const libHtml = ([name, books]) => `<button type="button" class="ln" data-lib="${esc(name)}" aria-expanded="false">${esc(name)}</button>`
+    const libHtml = ([name, books]) => `<button type="button" class="ln" data-lib="${esc(name)}" aria-expanded="false"><span>${esc(name)}</span></button>`
       + '<div class="li" hidden>' + books.map(([v, x]) => {
         const url = outside(`https://mob.suwonlib.go.kr/detail/${encodeURIComponent(x.ISBN || 'undefined')}/${encodeURIComponent(x.BOOK_KEY)}`);
         const room = str(x.SHELF_LOC_GROUP).replace(/^\[[^\]]*\]\s*/, '');   // ‘[광교홍재]제1자료실’에서 앞의 도서관 이름은 뺀다
