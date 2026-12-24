@@ -50,7 +50,7 @@ const UPCOMING = [
 /* ⑤ 읽을 책 구하는 곳 — 읽을 책의 맨 아래에 버튼으로 보여 줍니다.
    '제목': { isbn: 'ISBN13', used: 알라딘 중고매장에 있으면 true, lib: 수원시 도서관에 있으면 true, ask: '제목 출판사' }
    중고는 ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 버튼이 안 보입니다. (2026-12-08 확인)
-   ask는 도서관에 적힌 제목과 출판사입니다. ‘도서관’을 누르면 이 말로 찾아서 지금 빌릴 수 있는 도서관과 빌릴 수 없는 도서관을 그 자리에 보여 줍니다. lib가 true인 책에는 모두 넣습니다. */
+   ask는 도서관에 적힌 제목과 출판사입니다. ‘도서관’을 누르면 이 말로 찾아서 책을 가진 도서관을 그 자리에 보여 줍니다(지금 빌릴 수 없는 곳은 회색 줄긋기). lib가 true인 책에는 모두 넣습니다. */
 const FIND = {
   '양철북 1~2': { isbn: '9788937460326', used: true, lib: true, ask: '양철북 민음사' },
   '욕망이라는 이름의 전차': { isbn: '9788937461613', used: true, lib: true, ask: '욕망이라는 이름의 전차 민음사' },
@@ -2792,21 +2792,22 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .again .i { flex: 0 0 auto; width: 16px; height: 16px; }
 @media (hover: hover) { .again:hover { color: var(--accent); } }
 .lv { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); grid-auto-flow: dense; margin: 10px 0 -8px; padding-top: 2px; overflow: hidden; font-size: var(--fs-s); }   /* 여섯 글자 이름이 들어가는 칸. dense: 편 칸(.li) 옆의 빈자리를 다음 이름들이 채워서, 편 칸이 늘 누른 이름의 줄 바로 아래에 온다 */
-.ln { position: relative; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-size: inherit; text-align: left; }
+.ln { position: relative; min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--accent); font-size: inherit; line-height: 1.4; text-align: left; }   /* 위아래 8px: 긴 이름에 ‘1권만’이 붙어 두 줄이 되어도 가로줄·세모에 닿지 않게 */
 .ln::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; border-top: 1px solid var(--line); }
 .ln:last-of-type::before { width: 100vw; }   /* 마지막 줄에 이름이 한두 개뿐이어도 가로줄은 끝까지. 다른 이름까지 길게 그으면 겹친 줄이 두 겹으로 보인다 */
 .ln[aria-expanded="true"] span { font-weight: 700; }   /* 단추가 아니라 글자만 바꾼다: 단추를 바꾸면 태블릿 가로에서 그 칸의 가로줄만 한 점 어긋난다 */
 .ln[aria-expanded="true"] span::after { content: ""; position: absolute; bottom: 0; left: 12px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--accent-soft); }   /* 편 칸과 이어 주는 세모 */
 .ln:focus-visible { outline-offset: -2px; }
+.ln small { color: var(--muted); font-size: inherit; }
+.ln:disabled { color: var(--muted); }   /* 지금 빌릴 수 없는 도서관: 회색에 줄긋기. 줄은 이름이 읽히게 글자보다 연하게 */
+.ln:disabled span { opacity: .8; text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 70%, transparent); }
 .li { grid-column: 1 / -1; margin-bottom: 12px; padding: 0 12px; border-radius: 8px; background: var(--accent-soft); }
 .li a { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; color: var(--text); line-height: 1.5; text-decoration: none; }
 .li a > :first-child:not(b) { grid-column: 1 / 3; }
 .li .i { width: 16px; height: 16px; color: var(--muted); }
 @media (hover: hover) { .li a:hover { color: var(--accent); } }
-.lo { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); row-gap: 4px; padding-top: 4px; color: var(--muted); font-size: var(--fs-s); }   /* 지금 빌릴 수 없는 도서관: 위와 같은 칸에 회색 글자로만(누르는 것이 아님) */
-.libs .lo + .store { margin-top: -4px; }
-.libs[aria-busy="true"] :is(.lv, .lo) { opacity: .5; }
-.libs .lv + .lk { margin-top: 24px; }
+.libs[aria-busy="true"] .lv { opacity: .5; }
+.libs .lv + .store { margin-top: -4px; }
 .store img { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 4px; background: #FFFFFF; object-fit: contain; }
 .empty { margin: 0; padding: 24px 16px; color: var(--muted); font-size: var(--fs-s); text-align: center; }
 
@@ -3135,7 +3136,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
         : `<a href="${esc(url)}"${tab(url)} title="${full}" aria-label="${full}">${icon(id)}${t}</a>`)).join('') + '</p>';
     };
 
-    /* ‘도서관’(data-ask)을 누르면 그때 수원시 도서관에 물어보고, 지금 빌릴 수 있는 도서관과, 그 아래에 책은 있지만 지금은 빌릴 수 없는 도서관을 보여 준다.
+    /* ‘도서관’(data-ask)을 누르면 그때 수원시 도서관에 물어보고, 책을 가진 도서관을 바로 아래에 보여 준다(지금 빌릴 수 없는 곳은 회색 줄긋기).
        접었다 다시 펴면 방금 찾은 것을 그대로 보여 주고, ‘새로고침’을 누르거나 10분이 지나면 새로 물어본다 */
     const plain = (s) => str(s).replace(/<[^>]*>/g, ''), flat = (s) => plain(s).replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
     async function askLibs(ask) {
@@ -3156,8 +3157,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
         return found;
       } finally { clearTimeout(timer); }
     }
-    // 도서관을 지금 빌릴 수 있는 곳(free, 1·2권이 다 있는 곳이 맨 위)과 책은 있는데 지금은 빌릴 수 없는 곳(gone)으로 나눈다. 제목과 출판사가 맞는 책만 센다
-    function freeLibs(list, ask, vols) {
+    // 책을 가진 도서관을 가나다순으로 모은다: [이름, 지금 빌릴 수 있는 책(권마다 하나)]. 책 칸이 비어 있으면 지금은 빌릴 수 없는 곳. 제목과 출판사가 맞는 책만 센다
+    function holdLibs(list, ask, vols) {
       const [title, maker] = askParts(ask).map(flat);
       const out = [];   // 지금 빌릴 수 없는 책(대출 중, 예약한 사람을 기다림, 관내열람 …)
       const libs = new Map();   // 도서관 → 권 → 책(같은 책이 여러 권이면 청구기호가 가장 짧은 것 하나)
@@ -3166,33 +3167,24 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
         if (!t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
         const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [x.VOL_CODE])[0]) : 0;   // 제목에 권이 없으면 도서관이 따로 적은 권
         if (!vols.includes(v)) return;
-        if (x.LOAN_CODE !== 'OK') { out.push(x); return; }
         const lib = libs.get(x.LIB_NAME) || new Map(), had = lib.get(v);
-        if (!had || str(x.CALL_NO).length < str(had.CALL_NO).length) lib.set(v, x);
         libs.set(x.LIB_NAME, lib);
+        if (x.LOAN_CODE !== 'OK') out.push(x);
+        else if (!had || str(x.CALL_NO).length < str(had.CALL_NO).length) lib.set(v, x);
       });
-      const label = (l) => (vols.length > 1 ? l.join('·') + '권' + (l.length < vols.length ? '만' : '') + ' ' : '') + '대출 가능';
-      const groups = new Map([[label(vols), []]]);
-      vols.forEach((v) => { if (vols.length > 1) groups.set(label([v]), []); });
-      const names = (l) => [...new Set(l)].sort((p, q) => p.localeCompare(q, 'ko'));
-      names(libs.keys()).forEach((name) => {
-        const books = [...libs.get(name)].sort(([p], [q]) => p - q), k = label(books.map(([v]) => v));
-        groups.set(k, [...(groups.get(k) || []), [name, books]]);
-      });
-      const gone = names(out.map((x) => x.LIB_NAME).filter((name) => !libs.has(name)));
-      // none은 하나도 빌릴 수 없을 때의 제목. 대출 중이 아니라 그냥 ‘대출불가’인 책(관내열람, 파손, 정리 중)이 섞여 있으면 ‘대출 중’이라고 하지 않는다
-      const word = out.some((x) => x.LOAN_CODE === 'NOT_ALLOWED' || x.LOAN_CODE === 'BROKEN') ? '불가' : '중';
-      const none = gone.length ? `${gone.length}개 도서관 ${out.length}권 전부\u00a0대출\u00a0${word}` : label(vols);
-      return { free: [...groups].filter(([, l]) => l.length), gone, none };
+      const all = [...libs].sort(([p], [q]) => p.localeCompare(q, 'ko')).map(([name, books]) => [name, [...books].sort(([p], [q]) => p - q)]);
+      return { all, out };
     }
-    // 도서관 이름 단추와, 누르면 나오는 그 도서관의 자료실·청구기호. 한 줄을 누르면 도서관 사이트의 그 책 화면이 열린다
-    const libHtml = ([name, books]) => `<button type="button" class="ln" data-lib="${esc(name)}" aria-expanded="false"><span>${esc(name)}</span></button>`
+    // 도서관 이름 단추와, 누르면 나오는 그 도서관의 자료실·청구기호. 한 줄을 누르면 도서관 사이트의 그 책 화면이 열린다.
+    // 지금 빌릴 수 없는 도서관은 회색 이름에 줄을 긋고 눌리지 않게 한다. 1·2권 가운데 하나만 있으면 이름 옆에 ‘1권만’
+    const libHtml = ([name, books], vols) => (!books.length ? `<button type="button" class="ln" disabled><span>${esc(name)}</span></button>`
+      : `<button type="button" class="ln" data-lib="${esc(name)}" aria-expanded="false"><span>${esc(name)}</span>${books.length < vols.length ? ` <small>${books.map(([v]) => v).join('·')}권만</small>` : ''}</button>`
       + '<div class="li" hidden>' + books.map(([v, x]) => {
         const url = outside(`https://mob.suwonlib.go.kr/detail/${encodeURIComponent(x.ISBN || 'undefined')}/${encodeURIComponent(x.BOOK_KEY)}`);
         const room = str(x.SHELF_LOC_GROUP).replace(/^\[[^\]]*\]\s*/, '');   // ‘[광교홍재]제1자료실’에서 앞의 도서관 이름은 뺀다
         return `<a href="${esc(url)}"${tab(url)}>${v ? `<b>${v}권</b>` : ''}<span><span class="w">${esc(room)}</span><span class="w">${esc(x.CALL_NO)}</span></span>`
           + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></a>';
-      }).join('') + '</div>';
+      }).join('') + '</div>');
     const libsHead = (k, off) => `<div class="lh"><p class="lk${off ? ' off' : ''}">${k}</p>`
       + '<button type="button" class="again"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 1 0-1.9 5.6"/><path d="M20.5 6v5.5H15"/></svg><span>새로고침</span></button></div>';
     async function loadLibs(box) {
@@ -3207,14 +3199,13 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const site = `<p class="store"><a href="${esc(btn.dataset.url)}"${tab(btn.dataset.url)}>도서관 사이트</a></p>`;   // 빌릴 곳이 없을 때(예약하러)와 연결이 안 될 때
       let html;
       try {
-        const { free, gone, none } = freeLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols);
-        const goneHtml = `<p class="lo">${gone.map((name) => `<span>${esc(name)}</span>`).join('')}</p>`;   // 누르는 것이 아니라 글자만
-        html = free.map(([k, names], i) => {
-          const head = `${k} <span>${names.length}곳</span>`;
-          return (i ? `<p class="lk">${head}</p>` : libsHead('지금 ' + head)) + `<div class="lv">${names.map(libHtml).join('')}</div>`;
-        }).join('');
-        if (html && gone.length) html += `<p class="lk off">지금 대출 불가 <span>${gone.length}곳</span></p>` + goneHtml;
-        if (!html) html = libsHead(none, gone.length) + (gone.length ? goneHtml : '<p>없음</p>') + site;
+        const { all, out } = holdLibs(await askLibs(btn.dataset.ask), btn.dataset.ask, vols), free = all.filter(([, books]) => books.length);
+        const both = vols.length > 1 && free.every(([, books]) => books.length === vols.length);   // 모두 1·2권이 다 있을 때만 제목에 ‘1·2권’
+        // 대출 중이 아니라 그냥 ‘대출불가’인 책(관내열람, 파손, 정리 중)이 섞여 있으면 ‘전부 대출 중’이라고 하지 않는다
+        const word = out.some((x) => x.LOAN_CODE === 'NOT_ALLOWED' || x.LOAN_CODE === 'BROKEN') ? '불가' : '중';
+        const head = free.length ? `지금 ${both ? vols.join('·') + '권 ' : ''}대출 가능 <span>${free.length}곳</span>`
+          : all.length ? `${all.length}개 도서관 ${out.length}권 전부\u00a0대출\u00a0${word}` : '대출 가능';
+        html = libsHead(head, all.length && !free.length) + (all.length ? `<div class="lv">${all.map((l) => libHtml(l, vols)).join('')}</div>` : '<p>없음</p>') + (free.length ? '' : site);
         box.dataset.at = Date.now();
       } catch (e) {
         html = libsHead('불러오지 못함', true) + site;
@@ -3222,7 +3213,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       }
       const held = box.contains(document.activeElement), was = box.querySelector('.ln[aria-expanded="true"]');
       box.innerHTML = html;
-      const same = was && [...box.querySelectorAll('.ln')].find((b) => b.dataset.lib === was.dataset.lib);
+      const same = was && [...box.querySelectorAll('.ln')].find((b) => b.dataset.lib === was.dataset.lib);   // 그사이 빌려 갔으면 눌리지 않는 이름이 되어 접힌다
       if (same) openLib(same);
       box._busy = false;
       box.removeAttribute('aria-busy');
@@ -3238,7 +3229,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     // 도서관 이름을 누르면 그 이름이 있는 줄 바로 아래에 편다(자리는 .lv가 잡는다). 한 번에 한 곳만 펴고, 다시 누르면 접는다
     function openLib(btn) {
       const info = btn.getAttribute('aria-expanded') === 'true' ? null : btn.nextElementSibling, box = btn.closest('.libs');
-      box.querySelectorAll('.ln').forEach((b) => b.setAttribute('aria-expanded', String(!!info && b === btn)));
+      box.querySelectorAll('.ln:not(:disabled)').forEach((b) => b.setAttribute('aria-expanded', String(!!info && b === btn)));
       box.querySelectorAll('.li').forEach((d) => { d.hidden = d !== info; });
       return info;
     }
@@ -3257,7 +3248,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       revealLibs(box);
     }
     document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-ask]'), again = e.target.closest('.again'), lib = e.target.closest('.ln');
+      const btn = e.target.closest('[data-ask]'), again = e.target.closest('.again'), lib = e.target.closest('.ln:not(:disabled)');
       if (btn) toggleLibs(btn.closest('.store'), btn.getAttribute('aria-expanded') !== 'true');
       if (again) loadLibs(again.closest('.libs'));
       if (lib) {
