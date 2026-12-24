@@ -48,19 +48,19 @@ const UPCOMING = [
 ];
 
 /* ⑤ 읽을 책 구하는 곳 — 읽을 책의 맨 아래에 버튼으로 보여 줍니다.
-   '제목': { isbn: 'ISBN13', used: 알라딘 중고매장에 있으면 true, lib: 수원시 도서관에 있으면 true }
-   ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 버튼이 안 보입니다. (2026-12-08 확인)
-   ask: '제목 출판사'를 더하면 ‘도서관’을 눌렀을 때 도서관 사이트로 가지 않고, 지금 빌릴 수 있는 도서관을 그 자리에 보여 줍니다. (읽을 책 맨 앞 2권만) */
+   '제목': { isbn: 'ISBN13', used: 알라딘 중고매장에 있으면 true, lib: 수원시 도서관에 있으면 true, ask: '제목 출판사' }
+   중고는 ISBN으로 찾으므로 그 판본만 나옵니다. 없는 곳은 false로 두면 버튼이 안 보입니다. (2026-12-08 확인)
+   ask는 도서관에 적힌 제목과 출판사입니다. ‘도서관’을 누르면 이 말로 찾아서 지금 빌릴 수 있는 도서관을 그 자리에 보여 줍니다. lib가 true인 책에는 모두 넣습니다. */
 const FIND = {
   '양철북 1~2': { isbn: '9788937460326', used: true, lib: true, ask: '양철북 민음사' },
-  '욕망이라는 이름의 전차': { isbn: '9788937461613', used: true, lib: true },
-  '난처한 클래식 수업 7: 슈만·브람스': { isbn: '9791162732540', used: true, lib: true },
-  '너무 시끄러운 고독': { isbn: '9788954641548', used: true, lib: true },
-  '기억의 제본사': { isbn: '9788986836684', used: true, lib: true },
-  '어두울 때에야 보이는 것들이 있습니다': { isbn: '9791130657462', used: false, lib: true },
+  '욕망이라는 이름의 전차': { isbn: '9788937461613', used: true, lib: true, ask: '욕망이라는 이름의 전차 민음사' },
+  '난처한 클래식 수업 7: 슈만·브람스': { isbn: '9791162732540', used: true, lib: true, ask: '클래식 수업 7 사회평론' },
+  '너무 시끄러운 고독': { isbn: '9788954641548', used: true, lib: true, ask: '너무 시끄러운 고독 문학동네' },
+  '기억의 제본사': { isbn: '9788986836684', used: true, lib: true, ask: '기억의 제본사 청미래' },
+  '어두울 때에야 보이는 것들이 있습니다': { isbn: '9791130657462', used: false, lib: true, ask: '어두울 때에야 보이는 것들이 있습니다 다산초당' },
   '자연의 것들은 그저 자란다': { isbn: '9791130683638', used: false, lib: true, ask: '자연의 것들은 그저 자란다 다산책방' },
-  '남편의 아름다움': { isbn: '9791172131791', used: true, lib: true },
-  '개선문 1~2': { isbn: '9788937463310', used: true, lib: true },
+  '남편의 아름다움': { isbn: '9791172131791', used: true, lib: true, ask: '남편의 아름다움 한겨레' },
+  '개선문 1~2': { isbn: '9788937463310', used: true, lib: true, ask: '개선문 민음사' },
 };
 
 /* ② 읽은 책 — ['첫 모임 날짜', '제목'] */
@@ -3102,12 +3102,21 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     // 카카오톡 안에서는 도서관 사이트가 ‘플랫폼에 접속 중입니다’ 화면으로 막는다. 그때만 휴대폰 인터넷 앱으로 바로 연다
     const KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
     const outside = (url) => (KAKAO ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url) : url);
-    // 도서관 사이트가 검색 뒤 주소창에 남기는 온전한 주소. SUWON은 도서관 23곳의 번호이고, 비우면 권수와 쪽 번호가 틀리게 나온다
+    // 도서관 사이트가 검색 뒤 주소창에 남기는 온전한 주소. SUWON은 도서관 23곳의 번호이고, 비우면 권수와 쪽 번호가 틀리게 나온다.
+    // ask가 있으면 도서관의 상세 검색(제목 칸·출판사 칸)으로 찾는다. 상세 검색은 빈 칸까지 다 보내야 결과가 나온다
     const SUWON = '141025,141549,141572,141552,141093,141542,141550,141092,141537,141551,141301,141595,141596,141612,141085,141086,141087,141064,141138,341147,141107,141108,741159';
-    const suwonUrl = (isbn) => 'https://mob.suwonlib.go.kr/search?' + new URLSearchParams({
-      historyChk: 'Y', isSearchType: 'normal', searchTxt: isbn, kCid: '', kdcValue: '', searchKind: 'book', manageCode: SUWON,
-      isInnerSearch: 'F', displayNo: 10, orderbyItem: 'ACCURACY_SORT', orderby: 'DESC', pageNo: 1, history_selectSort: 0,
-    });
+    const askParts = (ask) => { const cut = ask.lastIndexOf(' '); return cut < 0 ? [ask, ''] : [ask.slice(0, cut), ask.slice(cut + 1)]; };   // 마지막 낱말이 출판사
+    const suwonUrl = ({ isbn, ask }) => {
+      const [title, maker] = ask ? askParts(ask) : [];
+      return 'https://mob.suwonlib.go.kr/search?' + new URLSearchParams({
+        historyChk: 'Y', ...(ask ? {
+          isSearchType: 'detail', searchTitle: title, searchAuthor: '', searchPublisher: maker, searchIsbn: '', searchPubYearStart: '', searchPubYearEnd: '',
+          searchShelf: '', searchRegNo: '', searchKeyword: '', history_categoryDepth3: '', history_categoryDepth2: '', history_categoryDepth1: '',
+          history_kdcSection: '', history_kdcDivision: '', history_kdc: '', innerSearchTxt: '', keywordSearch: false,
+        } : { isSearchType: 'normal', searchTxt: isbn }), kCid: '', kdcValue: '', searchKind: 'book', manageCode: SUWON,
+        isInnerSearch: 'F', displayNo: 10, orderbyItem: 'ACCURACY_SORT', orderby: 'DESC', pageNo: 1, history_selectSort: 0,
+      });
+    };
     // rel="noopener"를 빼면 도서관 화면의 단추가 모두 눌리지 않는다
     const tab = (url) => (url.startsWith('http') ? ' target="_blank" rel="noopener"' : '');
     const store = (b) => {
@@ -3116,7 +3125,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const f = b.up ? FINDS[findKey.get(key(b.t))] : null;
       if (f && f.isbn) {
         if (f.used) links.push(['aladin', '중고', '알라딘 중고매장', 'https://www.aladin.co.kr/m/msearch.aspx?SearchTarget=UsedStore&SearchWord=' + f.isbn]);
-        if (f.lib) links.push(['suwon', '도서관', '수원시 도서관', outside(suwonUrl(f.isbn)), f.ask]);
+        if (f.lib) links.push(['suwon', '도서관', '수원시 도서관', outside(suwonUrl(f)), f.ask]);
       }
       const icon = (id) => `<img src="assets/icons/${id}.png" alt="" width="16" height="16" loading="lazy">`;
       return '<p class="store">' + links.map(([id, t, full, url, ask]) => (ask
@@ -3126,16 +3135,16 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
 
     /* ‘도서관’(data-ask)을 누르면 그때 수원시 도서관에 물어보고, 지금 빌릴 수 있는 도서관만 바로 아래에 보여 준다.
        접었다 다시 펴면 방금 찾은 것을 그대로 보여 주고, ‘새로고침’을 누르거나 10분이 지나면 새로 물어본다 */
-    const flat = (s) => str(s).replace(/<[^>]*>/g, '').replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
-    async function askLibs(words) {
+    const plain = (s) => str(s).replace(/<[^>]*>/g, ''), flat = (s) => plain(s).replace(/[^0-9a-z가-힣]/gi, '').toLowerCase();
+    async function askLibs(ask) {
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
       try {
         const found = [];
         for (let page = 1, all = 1; found.length < all && page <= 4; page += 1) {   // 한 번에 50권까지 준다
-          const body = new URL(suwonUrl(words)).searchParams;
+          const body = new URL(suwonUrl({ ask })).searchParams;
           body.set('displayNo', 50);
           body.set('pageNo', page);
-          const res = await fetch('https://mob.suwonlib.go.kr/getSearchResult/normal', { method: 'POST', body, cache: 'no-store', signal: stop.signal });
+          const res = await fetch('https://mob.suwonlib.go.kr/getSearchResult/detail', { method: 'POST', body, cache: 'no-store', signal: stop.signal });
           const r = (await res.json()).SEARCH_RESULT;
           const list = r.SEARCH_LIST || [];
           if (!list.length) break;
@@ -3146,14 +3155,14 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       } finally { clearTimeout(timer); }
     }
     // 지금 빌릴 수 있는 책만 도서관마다 모은다. 제목과 출판사가 맞는 책만 센다. 1·2권이 다 있는 곳이 맨 위
-    function freeLibs(list, words, vols) {
-      const cut = words.lastIndexOf(' '), title = flat(words.slice(0, cut)), maker = flat(words.slice(cut));
+    function freeLibs(list, ask, vols) {
+      const [title, maker] = askParts(ask).map(flat);
       const out = [];   // 대출 중이거나 예약한 사람을 기다리는 책이 있는 도서관(책 한 권에 하나씩)
       const libs = new Map();   // 도서관 → 권 → 책(같은 책이 여러 권이면 청구기호가 가장 짧은 것 하나)
       list.forEach((x) => {
-        const t = flat(x.TITLE_INFO);
+        const t = flat(plain(x.TITLE_INFO).replace(/^\s*[([][^)\]]*[)\]]/, ''));   // 제목 앞의 ‘(난생 처음 한번 들어보는)’, ‘(큰글자)’는 빼고 본다
         if (!t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
-        const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [0])[0]) : 0;
+        const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [x.VOL_CODE])[0]) : 0;   // 제목에 권이 없으면 도서관이 따로 적은 권
         if (!vols.includes(v)) return;
         if (x.LOAN_CODE !== 'OK') {
           if (x.LOAN_CODE !== 'NOT_ALLOWED' && x.LOAN_CODE !== 'BROKEN') out.push(x.LIB_NAME);   // 빌려주지 않는 책은 세지 않는다
