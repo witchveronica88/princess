@@ -2771,7 +2771,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 @media (hover: hover) { .store a:hover, .store button:hover { color: var(--accent); } }
 .store [aria-expanded="true"] { color: var(--accent); }
 .next .store { margin-top: -4px; }
-/* 지금 빌릴 수 있는 도서관: ‘도서관’을 누르면 책 찾기 바로 아래에 펼쳐진다 */
+/* 책을 가진 도서관: ‘도서관’을 누르면 책 찾기 바로 아래에 펼쳐진다 */
 .libs {
   display: grid;
   gap: 4px;
@@ -3163,7 +3163,7 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
       const out = [];   // 지금 빌릴 수 없는 책(대출 중, 예약한 사람을 기다림, 관내열람 …)
       const libs = new Map();   // 도서관 → 권 → 책(같은 책이 여러 권이면 청구기호가 가장 짧은 것 하나)
       list.forEach((x) => {
-        const t = flat(plain(x.TITLE_INFO).replace(/^\s*[([][^)\]]*[)\]]/, ''));   // 제목 앞의 ‘(난생 처음 한번 들어보는)’, ‘(큰글자)’는 빼고 본다
+        const t = flat(plain(x.TITLE_INFO).replace(/^\s*[([][^)\]]*[)\]]|=[^:]*/g, ''));   // 제목 앞의 ‘(난생 처음 한번 들어보는)’, ‘(큰글자)’와 뒤에 붙은 ‘= 영어 제목’은 빼고 본다
         if (!t.startsWith(title) || !flat(x.PUBLISHER).includes(maker)) return;
         const v = vols.length > 1 ? Number((t.slice(title.length).match(/^\d+/) || [x.VOL_CODE])[0]) : 0;   // 제목에 권이 없으면 도서관이 따로 적은 권
         if (!vols.includes(v)) return;
@@ -3204,8 +3204,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
         // 대출 중이 아니라 그냥 ‘대출불가’인 책(관내열람, 파손, 정리 중)이 섞여 있으면 ‘전부 대출 중’이라고 하지 않는다
         const word = out.some((x) => x.LOAN_CODE === 'NOT_ALLOWED' || x.LOAN_CODE === 'BROKEN') ? '불가' : '중';
         const head = free.length ? `지금 ${both ? vols.join('·') + '권 ' : ''}대출 가능 <span>${free.length}곳</span>`
-          : all.length ? `${all.length}개 도서관 ${out.length}권 전부\u00a0대출\u00a0${word}` : '대출 가능';
-        html = libsHead(head, all.length && !free.length) + (all.length ? `<div class="lv">${all.map((l) => libHtml(l, vols)).join('')}</div>` : '<p>없음</p>') + (free.length ? '' : site);
+          : all.length ? `${all.length}개 도서관 ${out.length}권 전부\u00a0대출\u00a0${word}` : '소장 도서관 없음';
+        html = libsHead(head, !free.length) + (all.length ? `<div class="lv">${all.map((l) => libHtml(l, vols)).join('')}</div>` : '') + (free.length ? '' : site);
         box.dataset.at = Date.now();
       } catch (e) {
         html = libsHead('불러오지 못함', true) + site;
@@ -3426,6 +3426,8 @@ tbody th { color: var(--text); font-weight: 700; white-space: nowrap; }
     if (c.id) { c.dataset.ref = c.id; c.removeAttribute('id'); }
     const rd = c.querySelector('.rd');
     if (rd) rd.textContent = el.closest('.year-panel').dataset.year + '.' + rd.textContent;   // 여러 해가 섞여 나오므로 연도를 붙인다
+    c.querySelectorAll('.libs').forEach((x) => x.remove());   // 도서관 목록은 접은 채로 시작한다
+    c.querySelectorAll('[data-ask]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
     return c;
   }
   function leaveSearch(restore) {
